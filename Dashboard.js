@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from './config';
+import { warrantyStatus } from './warrantyStatus';
 import { useNavigate } from 'react-router-dom';
 import { 
     PlusCircle, Search, LogOut, Trash2, 
@@ -18,7 +20,6 @@ const Dashboard = () => {
     });
     const navigate = useNavigate();
 
-    const API_BASE_URL = 'https://warranty-asset-system.onrender.com';
 
     const fetchProducts = useCallback(async () => {
         try {
@@ -30,7 +31,7 @@ const Dashboard = () => {
         } catch (err) { 
             if (err.response?.status === 401) navigate('/');
         }
-    }, [API_BASE_URL, navigate]);
+    }, [navigate]);
 
     useEffect(() => { fetchProducts(); }, [fetchProducts]);
 
@@ -38,15 +39,26 @@ const Dashboard = () => {
         p.productName.toLowerCase().includes(displayTerm.toLowerCase())
     );
 
-    const isExpiringSoon = (expiryDate) => {
-        if (!expiryDate) return false;
-        const diffInDays = (new Date(expiryDate) - new Date()) / (1000 * 60 * 60 * 24);
-        return diffInDays >= 0 && diffInDays <= 30;
+    const statusColour = expiryDate => ({ ACTIVE: '#10b981', EXPIRING: '#f59e0b', EXPIRED: '#ef4444', UNKNOWN: '#94a3b8' }[warrantyStatus(expiryDate)]);
+    const downloadInvoice = async product => {
+        try {
+            const token = localStorage.getItem('token');
+            const result = await axios.get(`${API_BASE_URL}/api/products/${product._id}/invoice`, { headers: { 'x-auth-token': token }, responseType: 'blob' });
+            const url = URL.createObjectURL(result.data);
+            const link = document.createElement('a');
+            link.href = url;
+            const ext = product.invoicePath.split('.').pop();
+            link.download = `invoice.${['pdf', 'png', 'jpg'].includes(ext) ? ext : 'bin'}`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch { toast.error('Invoice unavailable'); }
     };
 
     const onSubmit = async e => {
         e.preventDefault();
-        const loadToast = toast.loading("Encrypting and vaulting asset...");
+        const loadToast = toast.loading("Saving asset...");
         const data = new FormData();
         data.append('productName', formData.productName);
         data.append('purchaseDate', formData.purchaseDate);
@@ -57,16 +69,15 @@ const Dashboard = () => {
             const token = localStorage.getItem('token');
             await axios.post(`${API_BASE_URL}/api/products/add`, data, { 
                 headers: { 
-                    'x-auth-token': token, 
-                    'Content-Type': 'multipart/form-data' 
+                    'x-auth-token': token 
                 } 
             });
-            toast.success("Asset coverage secured!", { id: loadToast });
+            toast.success("Asset saved!", { id: loadToast });
             setFormData({ productName: '', purchaseDate: '', warrantyPeriod: '' });
             setFile(null);
             fetchProducts();
         } catch (err) { 
-            toast.error("Failed to secure asset.", { id: loadToast }); 
+            toast.error("Failed to save asset.", { id: loadToast }); 
         }
     };
 
@@ -77,7 +88,7 @@ const Dashboard = () => {
                 await axios.delete(`${API_BASE_URL}/api/products/${id}`, { 
                     headers: { 'x-auth-token': token } 
                 });
-                toast.success("Asset purged from vault");
+                toast.success("Asset removed");
                 fetchProducts();
             } catch (err) { toast.error("Removal failed"); }
         }
@@ -92,7 +103,7 @@ const Dashboard = () => {
                         <ShieldCheck size={32} className="text-info me-2" />
                         <h2 className="fw-bold m-0">Asset Guard <span className="text-info">Pro</span></h2>
                     </div>
-                    <button className="btn btn-outline-danger d-flex align-items-center shadow-sm" onClick={() => { localStorage.clear(); navigate('/'); }}>
+                    <button className="btn btn-outline-danger d-flex align-items-center shadow-sm" onClick={() => { localStorage.removeItem('token'); navigate('/'); }}>
                         <LogOut size={18} className="me-2" /> Logout
                     </button>
                 </div>
@@ -101,8 +112,8 @@ const Dashboard = () => {
                 <div className="row mb-5">
                     {[
                         { title: 'Vaulted Assets', val: products.length, icon: <Package />, color: 'linear-gradient(135deg, #3b82f6, #2563eb)' },
-                        { title: 'Fully Protected', val: products.filter(p => !isExpiringSoon(p.expiryDate)).length, icon: <LayoutDashboard />, color: 'linear-gradient(135deg, #10b981, #059669)' },
-                        { title: 'Vulnerable', val: products.filter(p => isExpiringSoon(p.expiryDate)).length, icon: <Clock />, color: 'linear-gradient(135deg, #f59e0b, #d97706)' }
+                        { title: 'Active warranties', val: products.filter(p => warrantyStatus(p.expiryDate) === 'ACTIVE').length, icon: <LayoutDashboard />, color: 'linear-gradient(135deg, #10b981, #059669)' },
+                        { title: 'Expiring / expired', val: products.filter(p => ['EXPIRING', 'EXPIRED'].includes(warrantyStatus(p.expiryDate))).length, icon: <Clock />, color: 'linear-gradient(135deg, #f59e0b, #d97706)' }
                     ].map((item, index) => (
                         <motion.div key={index} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }} className="col-md-4 mb-3">
                             <div className="card stat-card text-white p-4 h-100 border-0 shadow" style={{ background: item.color }}>
@@ -136,14 +147,14 @@ const Dashboard = () => {
                                 </div>
                                 <div className="mb-3">
                                     <label className="small fw-bold opacity-50 text-white uppercase tracking-wider">Coverage (Months)</label>
-                                    <input type="number" className="form-control mt-2" placeholder="24" value={formData.warrantyPeriod} onChange={e => setFormData({...formData, warrantyPeriod: e.target.value})} required />
+                                    <input type="number" min="1" max="1200" step="1" className="form-control mt-2" placeholder="24" value={formData.warrantyPeriod} onChange={e => setFormData({...formData, warrantyPeriod: e.target.value})} required />
                                 </div>
                                 <div className="mb-4">
                                     <label className="small fw-bold opacity-50 text-white uppercase tracking-wider">Evidence (Invoice)</label>
-                                    <input type="file" className="form-control mt-2 custom-file-input" onChange={e => setFile(e.target.files[0])} />
+                                    <input type="file" accept=".pdf,.png,.jpg,.jpeg" className="form-control mt-2 custom-file-input" onChange={e => setFile(e.target.files[0])} />
                                 </div>
                                 <button type="submit" className="btn btn-primary-gradient w-100 py-3 d-flex align-items-center justify-content-center shadow">
-                                    <PlusCircle size={18} className="me-2" /> Encrypt & Save Asset
+                                    <PlusCircle size={18} className="me-2" /> Save Asset
                                 </button>
                             </form>
                         </div>
@@ -199,7 +210,7 @@ const Dashboard = () => {
                                             {/* Primary Date Visibility */}
                                             <td className="text-info fw-bold">
                                                 {product.expiryDate ? new Date(product.expiryDate).toLocaleDateString('en-GB', {
-                                                    day: '2-digit', month: 'short', year: 'numeric'
+                                                    day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC'
                                                 }) : 'N/A'}
                                             </td>
 
@@ -208,20 +219,20 @@ const Dashboard = () => {
                                                     <div className={`me-2`} 
                                                          style={{ 
                                                              width: '8px', height: '8px', borderRadius: '50%', 
-                                                             backgroundColor: isExpiringSoon(product.expiryDate) ? '#ef4444' : '#10b981',
-                                                             boxShadow: isExpiringSoon(product.expiryDate) ? '0 0 10px #ef4444' : '0 0 10px #10b981'
+                                                             backgroundColor: statusColour(product.expiryDate),
+                                                             boxShadow: `0 0 10px ${statusColour(product.expiryDate)}`
                                                          }}>
                                                     </div>
-                                                    <span className={isExpiringSoon(product.expiryDate) ? 'text-danger small fw-bold' : 'text-success small fw-bold'}>
-                                                        {isExpiringSoon(product.expiryDate) ? 'VULNERABLE' : 'SECURED'}
+                                                    <span className="small fw-bold" style={{ color: statusColour(product.expiryDate) }}>
+                                                        {warrantyStatus(product.expiryDate)}
                                                     </span>
                                                 </div>
                                             </td>
                                             <td className="text-center">
                                                 {product.invoicePath ? (
-                                                    <a href={`${API_BASE_URL}/${product.invoicePath}`} target="_blank" rel="noreferrer" className="action-btn">
+                                                    <button type="button" onClick={() => downloadInvoice(product)} className="action-btn" aria-label="Download invoice">
                                                         <FileText size={18} />
-                                                    </a>
+                                                    </button>
                                                 ) : <span className="opacity-25">-</span>}
                                             </td>
                                             <td className="text-center">

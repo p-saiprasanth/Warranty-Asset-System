@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from './config';
 import { useNavigate, Link } from 'react-router-dom';
 import { Lock, Mail, ShieldCheck } from 'lucide-react'; // Icons for professional look
 import { motion } from 'framer-motion'; // For smooth animations
@@ -14,7 +15,7 @@ const Login = () => {
         e.preventDefault();
         try {
             // Updated to point to your LIVE Render backend
-            const res = await axios.post('https://warranty-asset-system.onrender.com/api/auth/login', formData);
+            const res = await axios.post(`${API_BASE_URL}/api/auth/login`, formData);
             
             // Save token for authenticated requests
             localStorage.setItem('token', res.data.token);

@@ -11,3 +11,8 @@ coverage/
 !.env.example
 uploads/
 .DS_Store
+
+# Generated runnable layouts (root source files are canonical)
+/src/
+/public/
+/backend/src/

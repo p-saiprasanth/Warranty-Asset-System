@@ -1,63 +1,59 @@
-const Product = require('../models/Product');
-
-exports.addProduct = async (req, res) => {
-    try {
-        // With multer, text fields are in req.body, file is in req.file
-        const { productName, purchaseDate, warrantyPeriod } = req.body;
-
-        const expiryDate = new Date(purchaseDate);
-        expiryDate.setMonth(expiryDate.getMonth() + parseInt(warrantyPeriod));
-
-        const newProduct = new Product({
-            userId: req.user.id,
-            productName,
-            purchaseDate,
-            warrantyPeriod,
-            expiryDate: expiryDate,
-            // Store the path to the uploaded file if it exists
-            invoicePath: req.file ? req.file.path : null 
-        });
-
-        const savedProduct = await newProduct.save();
-        res.status(201).json(savedProduct);
-    } catch (err) {
-        console.error("Add Product Error:", err.message);
-        res.status(500).send("Server Error");
+"use strict";
+const Product = require("../models/Product");
+const Maintenance = require("../models/Maintenance");
+const { normalizeAsset, sameOwner, validObjectId } = require("../lib/warranty.cjs");
+const { directory, invoicePath, removeInvoice, checkInvoice } = require("../lib/invoices.cjs");
+const fs = require("node:fs");
+exports.addProduct = async (req,res) => {
+  let fields;
+  try { fields = normalizeAsset(req.body); }
+  catch (err) { await removeInvoice(req.file?.filename); return res.status(400).json({ msg: err.message }); }
+  try {
+    if (!await checkInvoice(req.file)) {
+      await removeInvoice(req.file?.filename);
+      return res.status(400).json({ msg: "Invoice file content does not match its declared type" });
     }
+    const product = new Product({ ...fields, userId: req.user.id, invoicePath: req.file?.filename || null });
+    res.status(201).json(await product.save());
+  } catch { await removeInvoice(req.file?.filename); console.error("Add product failed"); res.status(500).json({ msg: "Server error" }); }
 };
-// ... existing addProduct code ...
-
-// CHECK THIS PART:
-exports.getProducts = async (req, res) => {
-    try {
-        const products = await Product.find({ userId: req.user.id });
-        res.json(products);
-    } catch (err) {
-        console.error(err);
-        res.status(500).send("Server Error");
-    }
+exports.getProducts = async (req,res) => {
+  try { res.json(await Product.find({ userId: req.user.id }).sort({ createdAt: -1 })); }
+  catch { res.status(500).json({ msg: "Server error" }); }
 };
-exports.deleteProduct = async (req, res) => {
-    try {
-        const product = await Product.findById(req.params.id);
-        if (!product) return res.status(404).json({ msg: 'Product not found' });
-        if (product.userId.toString() !== req.user.id) return res.status(401).json({ msg: 'User not authorized' });
-
-        await Product.findByIdAndDelete(req.params.id);
-        res.json({ msg: 'Product removed' });
-    } catch (err) {
-        res.status(500).send('Server Error');
-    }
+async function findOwned(id,userId) {
+  if (!validObjectId(id)) return null;
+  const product = await Product.findOne({ _id: id, userId });
+  return sameOwner(product,userId) ? product : null;
+}
+exports.deleteProduct = async (req,res) => {
+  try {
+    const product = await findOwned(req.params.id,req.user.id);
+    if (!product) return res.status(404).json({ msg: "Product not found" });
+    await Maintenance.deleteMany({ productId: product._id });
+    await Product.deleteOne({ _id: product._id, userId: req.user.id });
+    await removeInvoice(product.invoicePath);
+    res.json({ msg: "Product removed" });
+  } catch { res.status(500).json({ msg: "Server error" }); }
 };
-const Maintenance = require('../models/Maintenance');
-
-exports.addMaintenance = async (req, res) => {
-    try {
-        const { productId, description, serviceDate } = req.body;
-        const record = new Maintenance({ productId, description, serviceDate });
-        await record.save();
-        res.status(201).json(record);
-    } catch (err) {
-        res.status(500).send("Server Error");
-    }
+exports.addMaintenance = async (req,res) => {
+  try {
+    const product = await findOwned(req.body?.productId,req.user.id);
+    if (!product) return res.status(404).json({ msg: "Product not found" });
+    const description = typeof req.body?.description === "string" ? req.body.description.trim() : "";
+    if (!description || description.length > 1000) return res.status(400).json({ msg: "Description must be 1–1000 characters" });
+    const record = new Maintenance({ productId: product._id, description });
+    res.status(201).json(await record.save());
+  } catch { res.status(500).json({ msg: "Server error" }); }
+};
+exports.downloadInvoice = async (req,res) => {
+  try {
+    const product = await findOwned(req.params.id,req.user.id);
+    const file = product ? invoicePath(product.invoicePath) : null;
+    if (!file || !fs.existsSync(file)) return res.status(404).json({ msg: "Invoice not found" });
+    res.set("Cache-Control","no-store");
+    // Resolve only the validated randomized filename relative to the invoice root.
+    // Express otherwise rejects the hidden parent directory (.warranty-demo).
+    res.download(product.invoicePath, { root: directory, dotfiles: "deny" });
+  } catch { res.status(500).json({ msg: "Server error" }); }
 };
