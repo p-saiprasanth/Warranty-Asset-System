@@ -1,32 +1,27 @@
 # Warranty Asset System
 
-A full-stack academic project for recording purchased assets, tracking warranty expiry and recording maintenance activity. This repository is a fork of the upstream Warranty-Asset-System project; see the commit history and original repository for provenance and contribution attribution.
+A full-stack academic asset-management project for tracking purchases, warranty expiry and maintenance records.
 
-## Implemented components
+## Features
 
-- React interface for registration, login and an asset dashboard.
-- Express API for registration, authentication and product records.
-- MongoDB/Mongoose models for users, products and maintenance.
-- Warranty expiry calculation from purchase date and warranty period.
-- Product creation, user-specific listing and deletion; optional invoice upload and maintenance record submission.
-- Password hashing with bcrypt and token-based authentication in the backend implementation.
+- Registration, login and an asset dashboard.
+- Product records, warranty expiry calculation and maintenance tracking.
+- User-scoped asset operations and optional invoice handling.
 
-## Structure
+## Tech Stack
 
-| File or directory | Purpose |
+React · Node.js · Express · MongoDB · Mongoose · bcrypt · JWT
+
+## Project Structure
+
+| Path | Purpose |
 | --- | --- |
-| `App.js`, `Login.js`, `Register.js`, `Dashboard.js` | React views |
-| `server.js` | Express server and database connection |
-| `routes/`, `controllers/` | API routes and business logic |
-| `models/` | Mongoose data models |
-| `middleware/` | Authentication middleware |
+| `App.js`, `Login.js`, `Register.js`, `Dashboard.js` | React interface |
+| `server.js`, `routes/`, `controllers/` | API |
+| `models/`, `middleware/` | Data models and authentication |
 
-## Local development status
+## Development Status
 
-The repository contains frontend and backend source, but the root package manifest contains primarily frontend dependencies and the conventional Create React App directory layout is not present. Complete the frontend/backend dependency and source layout before treating this as a reproducibly runnable application. The backend expects a separately configured MongoDB database and securely supplied environment variables.
+The current main branch contains the original frontend and backend source. Reproducible setup, private invoice handling and validation improvements are available in [draft PR #1](https://github.com/p-saiprasanth/Warranty-Asset-System/pull/1). The draft passed frontend build and local HTTP tests with test doubles; real MongoDB persistence still needs verification. Follow the draft's setup guide for local testing with synthetic records.
 
-The frontend's declared commands are `npm start`, `npm run build` and `npm test`. These are not evidence that the current checkout builds successfully.
-
-## Security and limitations
-
-This is a demonstration project, not production-ready. Use synthetic records and test files only. Validate input, enforce resource ownership, protect file uploads and credentials, restrict production origins, and complete reproducible setup and testing before deployment. Do not upload real invoices, personal documents or secret configuration to source control.
+This repository is a fork of the upstream Warranty-Asset-System project; its commit history preserves original contributors and attribution.
