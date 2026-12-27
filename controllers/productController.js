@@ -2,7 +2,7 @@
 const Product = require("../models/Product");
 const Maintenance = require("../models/Maintenance");
 const { normalizeAsset, sameOwner, validObjectId } = require("../lib/warranty.cjs");
-const { invoicePath, removeInvoice, checkInvoice } = require("../lib/invoices.cjs");
+const { directory, invoicePath, removeInvoice, checkInvoice } = require("../lib/invoices.cjs");
 const fs = require("node:fs");
 exports.addProduct = async (req,res) => {
   let fields;
@@ -52,6 +52,8 @@ exports.downloadInvoice = async (req,res) => {
     const file = product ? invoicePath(product.invoicePath) : null;
     if (!file || !fs.existsSync(file)) return res.status(404).json({ msg: "Invoice not found" });
     res.set("Cache-Control","no-store");
-    res.download(file);
+    // Resolve only the validated randomized filename relative to the invoice root.
+    // Express otherwise rejects the hidden parent directory (.warranty-demo).
+    res.download(product.invoicePath, { root: directory, dotfiles: "deny" });
   } catch { res.status(500).json({ msg: "Server error" }); }
 };
