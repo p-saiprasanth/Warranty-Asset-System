@@ -9,7 +9,7 @@ An academic full-stack project for recording purchased assets, tracking warranty
 - Date validation and warranty expiry calculated from purchase date and whole months, including month-end handling.
 - bcrypt password hashing and expiring JWT authentication. Product and maintenance operations are scoped to the authenticated user.
 - Optional invoice attachment, with size limits and PDF/PNG/JPEG header checks. Newly uploaded files are stored locally outside the repo and downloaded through an authenticated owner-checked route.
-- Separate synthetic business-logic tests. This is not a production-grade vault and does not claim invoice encryption or full end-to-end deployment verification.
+- Separate synthetic business-logic and local HTTP tests. This is not a production-grade vault and does not claim invoice encryption or full end-to-end deployment verification.
 
 ## Structure
 
@@ -32,7 +32,7 @@ Prerequisites: Node.js 20+, npm, and a local MongoDB instance on loopback (use a
 
    ~~~sh
    npm ci
-   npm install --prefix backend
+   npm ci --prefix backend
    ~~~
 
 2. Start a local MongoDB service on 127.0.0.1:27017. Use a disposable database named warranty_demo. Do not copy or use the repository's existing configuration file; the new backend deliberately ignores it.
@@ -62,11 +62,12 @@ The frontend structure is automatically generated on start/build/test. The backe
 ## Verification
 
 - npm run test:logic — dependency-free Node tests: date arithmetic, validation, ownership, attachment path/header rules, warranty status, and the maintenance controller with synthetic in-memory doubles.
-- npm test -- --watchAll=false — React sign-in smoke test (requires installed frontend dependencies).
+- npm run test:api — real HTTP requests to the local Express app with synthetic model doubles, real bcrypt/JWT handling, dummy multipart upload/download, owner isolation and maintenance/delete checks. No MongoDB connection is opened.
+- npm test -- --watchAll=false --runInBand — React sign-in smoke test (requires installed frontend dependencies); the test configuration explicitly maps the pinned React Router CommonJS entrypoints for CRA's older Jest resolver.
 - npm run build — frontend build after dependency installation.
 - For a local integration check, register two fictional accounts, add assets with each, verify isolated listings, create a maintenance record and download only your own synthetic invoice. No external database, hosting or real user data is needed.
 
-The logic tests are designed to run without MongoDB. Full React build and live MongoDB integration must still be verified after the dependencies and a local database are available. Do not represent syntax checks or model doubles as an end-to-end test.
+Verified in an isolated checkout: `npm ci` installed the frontend lockfile and the production build succeeded, the Jest sign-in smoke test passed, `npm ci --prefix backend` installed the backend lockfile, all five logic tests passed and the complete local HTTP smoke test passed. The HTTP suite replaces the Mongoose persistence layer with in-memory doubles; it verifies the real Express, auth and file-handling paths, not actual MongoDB persistence. Full browser-driven and real local MongoDB integration still require verification. Bootstrap styling uses the existing CDN stylesheet. No deployment or production security certification is claimed.
 
 ## Security and limitations
 
