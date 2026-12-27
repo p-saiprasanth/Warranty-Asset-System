@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from './config';
 import { useNavigate, Link } from 'react-router-dom';
 import { User, Mail, Lock, UserPlus } from 'lucide-react'; // Icons for professional look
 import { motion } from 'framer-motion'; // For smooth animations
@@ -11,8 +12,8 @@ const Register = () => {
     const onSubmit = async e => {
         e.preventDefault();
         try {
-            // Pointing to your LIVE Render backend
-            await axios.post('https://warranty-asset-system.onrender.com/api/auth/register', formData);
+            // Local same-origin API by default
+            await axios.post(`${API_BASE_URL}/api/auth/register`, formData);
             alert("Registration Successful! Please login.");
             navigate('/');
         } catch (err) {

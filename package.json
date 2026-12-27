@@ -22,7 +22,13 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "eject": "react-scripts eject",
+    "prestart": "node scripts/prepare-frontend.cjs",
+    "prebuild": "node scripts/prepare-frontend.cjs",
+    "pretest": "node scripts/prepare-frontend.cjs",
+    "test:logic": "node --test tests/warranty.test.cjs",
+    "prepare:frontend": "node scripts/prepare-frontend.cjs",
+    "prepare:backend": "node scripts/prepare-backend.cjs"
   },
   "eslintConfig": {
     "extends": [

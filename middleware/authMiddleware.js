@@ -1,14 +1,12 @@
-const jwt = require('jsonwebtoken');
-
-module.exports = function (req, res, next) {
-    const token = req.header('x-auth-token');
-    if (!token) return res.status(401).json({ msg: "No token, authorization denied" });
-
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        req.user = decoded;
-        next(); // This MUST be a function provided by Express
-    } catch (err) {
-        res.status(401).json({ msg: "Token is not valid" });
-    }
+"use strict";
+const jwt = require("jsonwebtoken");
+const { validObjectId } = require("../lib/warranty.cjs");
+module.exports = function(req,res,next) {
+  const token = req.header("x-auth-token");
+  try {
+    const value = jwt.verify(token || "", process.env.WARRANTY_JWT_SECRET, { algorithms: ["HS256"] });
+    if (!validObjectId(value.id)) return res.status(401).json({ msg: "Invalid token" });
+    req.user = value;
+    next();
+  } catch { res.status(401).json({ msg: "Authorization denied" }); }
 };
