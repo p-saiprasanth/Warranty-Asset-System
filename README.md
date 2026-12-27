@@ -1,70 +1,32 @@
-# Getting Started with Create React App
+# Warranty Asset System
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A full-stack academic project for recording purchased assets, tracking warranty expiry and recording maintenance activity. This repository is a fork of the upstream Warranty-Asset-System project; see the commit history and original repository for provenance and contribution attribution.
 
-## Available Scripts
+## Implemented components
 
-In the project directory, you can run:
+- React interface for registration, login and an asset dashboard.
+- Express API for registration, authentication and product records.
+- MongoDB/Mongoose models for users, products and maintenance.
+- Warranty expiry calculation from purchase date and warranty period.
+- Product creation, user-specific listing and deletion; optional invoice upload and maintenance record submission.
+- Password hashing with bcrypt and token-based authentication in the backend implementation.
 
-### `npm start`
+## Structure
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+| File or directory | Purpose |
+| --- | --- |
+| `App.js`, `Login.js`, `Register.js`, `Dashboard.js` | React views |
+| `server.js` | Express server and database connection |
+| `routes/`, `controllers/` | API routes and business logic |
+| `models/` | Mongoose data models |
+| `middleware/` | Authentication middleware |
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Local development status
 
-### `npm test`
+The repository contains frontend and backend source, but the root package manifest contains primarily frontend dependencies and the conventional Create React App directory layout is not present. Complete the frontend/backend dependency and source layout before treating this as a reproducibly runnable application. The backend expects a separately configured MongoDB database and securely supplied environment variables.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+The frontend's declared commands are `npm start`, `npm run build` and `npm test`. These are not evidence that the current checkout builds successfully.
 
-### `npm run build`
+## Security and limitations
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+This is a demonstration project, not production-ready. Use synthetic records and test files only. Validate input, enforce resource ownership, protect file uploads and credentials, restrict production origins, and complete reproducible setup and testing before deployment. Do not upload real invoices, personal documents or secret configuration to source control.
